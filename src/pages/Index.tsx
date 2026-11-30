@@ -90,8 +90,11 @@ const Index = () => {
     // Add hash change event to improve navigation
     const handleHashChange = () => {
       const hash = window.location.hash;
-      if (hash) {
-        const element = document.querySelector(hash);
+      // getElementById instead of querySelector: a bare "#" or a hash with
+      // selector-special characters would make querySelector throw a
+      // SyntaxError; an id lookup treats the text literally.
+      if (hash.length > 1) {
+        const element = document.getElementById(hash.slice(1));
         if (element) {
           // Add slight delay to ensure smooth scrolling
           setTimeout(() => {
