@@ -177,9 +177,9 @@ const BlogPost = () => {
             <div className="mt-10 pt-8 border-t">
               <h3 className="text-lg font-semibold mb-4">Tags</h3>
               <div className="flex flex-wrap gap-2">
-                {post.tags.map((tag: string, idx: number) => (
+                {post.tags.map((tag: string) => (
                   <span 
-                    key={idx} 
+                    key={tag} 
                     className="px-3 py-1 text-sm rounded-full bg-secondary/50 text-muted-foreground hover:bg-secondary transition-colors"
                   >
                     #{tag}
