@@ -6,7 +6,6 @@ import { useState, useEffect, useRef } from "react";
 interface WhatsAppButtonProps {
   phoneNumber: string;
   message?: string;
-  testimonialCount?: number;
 }
 
 /**
@@ -19,12 +18,10 @@ interface WhatsAppButtonProps {
  *
  * @param props.phoneNumber - Phone number used to build the wa.me link.
  * @param props.message - Pre-filled greeting message, URL-encoded into the link.
- * @param props.testimonialCount - Currently unused display count (kept for API stability).
  */
 const WhatsAppButton = ({ 
   phoneNumber, 
   message = "Hi Mwaki Denis! I love your portfolio and would like to discuss a potential project. Are you available?",
-  testimonialCount = 25
 }: WhatsAppButtonProps) => {
   const [isVisible, setIsVisible] = useState(true);
   // Ref, not state: the last scroll position is only read inside the scroll
