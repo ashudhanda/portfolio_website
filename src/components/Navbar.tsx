@@ -98,6 +98,19 @@ const Navbar = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, [isMenuOpen]);
 
+  // Close the mobile menu with Escape: keyboard users otherwise have no
+  // way to dismiss the panel without tabbing back to the toggle button.
+  // Only listening while the menu is open keeps the handler out of the
+  // way on desktop and when the panel is already closed.
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMenuOpen]);
+
   const navLinks: NavLink[] = [
     { name: "Home", href: "/#home" },
     { name: "About", href: "/#about" },
