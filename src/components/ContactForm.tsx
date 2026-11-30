@@ -117,6 +117,10 @@ const ContactForm = () => {
             onChange={handleChange}
             required
             placeholder="Your name"
+            // Length caps keep oversized submissions from ever reaching
+            // Formspree, whose payload limits would reject them with a
+            // generic error; email uses the 254-char RFC maximum.
+            maxLength={100}
           />
         </div>
         
@@ -133,6 +137,7 @@ const ContactForm = () => {
             onChange={handleChange}
             required
             placeholder="Your email"
+            maxLength={254}
           />
         </div>
       </div>
@@ -148,6 +153,7 @@ const ContactForm = () => {
           onChange={handleChange}
           required
           placeholder="Subject"
+          maxLength={200}
         />
       </div>
       
@@ -164,6 +170,7 @@ const ContactForm = () => {
           placeholder="Your message"
           rows={4}
           className="resize-none"
+          maxLength={5000}
         />
       </div>
       
