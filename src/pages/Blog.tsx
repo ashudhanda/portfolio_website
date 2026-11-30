@@ -101,9 +101,9 @@ const Blog = () => {
                       </p>
                       
                       <div className="flex flex-wrap gap-2 mb-4">
-                        {post.tags.map((tag, idx) => (
+                        {post.tags.map((tag) => (
                           <span 
-                            key={idx} 
+                            key={tag} 
                             className="px-2 py-1 text-xs rounded-full bg-secondary/50 text-muted-foreground"
                           >
                             #{tag}
