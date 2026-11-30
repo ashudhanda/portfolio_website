@@ -63,7 +63,10 @@ export const useGithubProjects = (): UseGithubProjectsReturn => {
       }
 
       const response = await fetch(
-        `https://api.github.com/users/${username}/repos?sort=updated&per_page=100`,
+        // The username comes from an env var, so encode it: a stray space
+        // or slash would otherwise break the URL path (or hit the wrong
+        // endpoint) instead of producing a clean 404.
+        `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=100`,
         { headers, signal: controller.signal }
       );
 
