@@ -76,12 +76,19 @@ const ScrollReveal = ({
       ([entry]) => {
         // Only trigger animation when element enters viewport
         if (entry.isIntersecting && !isVisible) {
+          // Schedule the delayed reveal only if none is already pending:
+          // the observer can fire repeatedly while the element stays in
+          // view, and each call would overwrite the stored timer id,
+          // leaking the earlier timeout (it could no longer be cleared).
           // Only set once to avoid unnecessary rerenders. Keep the timer id
           // so unmounting before the delay fires never calls setState on an
           // unmounted component.
-          revealTimeoutRef.current = setTimeout(() => {
-            setIsVisible(true);
-          }, delay);
+          if (!revealTimeoutRef.current) {
+            revealTimeoutRef.current = setTimeout(() => {
+              revealTimeoutRef.current = null;
+              setIsVisible(true);
+            }, delay);
+          }
         } else if (!entry.isIntersecting && !once && isVisible) {
           // If not using once, reset visibility when element leaves viewport
           setIsVisible(false);
