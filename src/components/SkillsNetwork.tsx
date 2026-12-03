@@ -162,19 +162,28 @@ const SkillsNetwork = ({ skills }: SkillsNetworkProps) => {
             style={{
               left: `${skill.x}%`,
               top: `${skill.y}%`,
-              transform: 'translate(-50%, -50%)',
             }}
             initial={{ opacity: 0, scale: 0 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: index * 0.05 }}
             whileHover={{ scale: 1.2 }}
           >
-            <div className="bg-card p-2 rounded-full shadow-lg border border-border">
-              {skill.icon}
+            {/* The centering translate lives on this plain div, not on the
+                motion.div above: framer-motion rewrites `transform` whenever
+                it animates scale, so a translate on the motion element would
+                be dropped and the label would sit down-right of its bubble
+                instead of centred on it. */}
+            <div
+              className="flex flex-col items-center"
+              style={{ transform: 'translate(-50%, -50%)' }}
+            >
+              <div className="bg-card p-2 rounded-full shadow-lg border border-border">
+                {skill.icon}
+              </div>
+              <span className={`mt-1 text-xs font-medium bg-background/80 px-2 py-0.5 rounded ${activeSkill === skill.name ? 'text-primary' : ''}`}>
+                {skill.name}
+              </span>
             </div>
-            <span className={`mt-1 text-xs font-medium bg-background/80 px-2 py-0.5 rounded ${activeSkill === skill.name ? 'text-primary' : ''}`}>
-              {skill.name}
-            </span>
           </motion.div>
         ))}
       </div>
