@@ -163,6 +163,10 @@ const SkillsNetwork = ({ skills }: SkillsNetworkProps) => {
               left: `${skill.x}%`,
               top: `${skill.y}%`,
             }}
+            // Labels sit above the chart and swallow clicks, so they must
+            // highlight the skill themselves — the bubble underneath never
+            // receives a click made on its label.
+            onClick={() => setActiveSkill(skill.name)}
             initial={{ opacity: 0, scale: 0 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: index * 0.05 }}
