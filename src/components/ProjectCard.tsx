@@ -52,7 +52,7 @@ const ProjectCard = ({
           {liveDemoUrl && (
             <Button asChild>
               <a href={liveDemoUrl} target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="mr-2 h-4 w-4" />
+                <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" />
                 Live Demo
               </a>
             </Button>
@@ -60,7 +60,7 @@ const ProjectCard = ({
           {githubUrl && (
             <Button variant="outline" asChild>
               <a href={githubUrl} target="_blank" rel="noopener noreferrer">
-                <Github className="mr-2 h-4 w-4" />
+                <Github className="mr-2 h-4 w-4" aria-hidden="true" />
                 Source Code
               </a>
             </Button>
