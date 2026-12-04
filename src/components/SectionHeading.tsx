@@ -34,7 +34,10 @@ const SectionHeading = ({
         <span className="text-gradient">{title}</span>
       </h2>
       {subtitle && (
-        <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">
+        // mx-auto only when centered: with centered={false} the title is
+        // left-aligned, so a centred subtitle block would sit oddly
+        // beside it.
+        <p className={cn("mt-3 text-muted-foreground max-w-2xl", centered && "mx-auto")}>
           {subtitle}
         </p>
       )}
