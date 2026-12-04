@@ -42,10 +42,14 @@ const TestimonialCard = ({
           <img 
             src={avatarSrc} 
             alt={author} 
+            loading="lazy"
+            decoding="async"
             className="h-12 w-12 rounded-full object-cover"
           />
         ) : (
-          <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+          // Decorative initial: the author name is announced right next to
+          // it, so hide this letter from assistive tech.
+          <div aria-hidden="true" className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
             {author.charAt(0).toUpperCase()}
           </div>
         )}
