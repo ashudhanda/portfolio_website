@@ -67,7 +67,10 @@ const WhatsAppButton = ({
           screen readers announce two distinct controls. */}
       <div 
         role="button"
-        tabIndex={0}
+        // When the bubble is hidden it is opacity-0 + pointer-events-none,
+        // but that alone leaves it in the tab order — keyboard users could
+        // tab to an invisible control, so drop it out until it shows.
+        tabIndex={showBubble ? 0 : -1}
         onClick={handleClick}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -88,6 +91,9 @@ const WhatsAppButton = ({
       <div className="relative">
         <button
           onClick={handleClick}
+          // Same as the bubble above: a hidden (opacity-0) button must not
+          // stay tabbable while scrolled down.
+          tabIndex={isVisible ? 0 : -1}
           className={cn(
             "p-3.5 rounded-full bg-[#25D366] text-black shadow-lg transition-all duration-300 flex items-center justify-center",
             "hover:scale-110 animate-bounce-slow",
