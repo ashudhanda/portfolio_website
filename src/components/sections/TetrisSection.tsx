@@ -338,7 +338,13 @@ class Game {
     for (let row = 0; row < blocks.length; row++) {
       for (let col = 0; col < blocks[row].length; col++) {
         if (blocks[row][col]) {
-          displayBoard[tetrominoY + row][tetrominoX + col] = blocks[row][col];
+          // A freshly spawned (or just rotated) piece sits partly above
+          // the board (y = -1): rows above row 0 have no board cell to
+          // draw into, so skip them instead of indexing displayBoard[-1]
+          // — rotating right after spawn used to throw a TypeError here.
+          const boardY = tetrominoY + row;
+          if (boardY < 0) continue;
+          displayBoard[boardY][tetrominoX + col] = blocks[row][col];
         }
       }
     }
@@ -395,7 +401,13 @@ class Game {
     for (let row = 0; row < blocks.length; row++) {
       for (let col = 0; col < blocks[row].length; col++) {
         if (blocks[row][col]) {
-          this.#gameBoard[tetrominoY + row][tetrominoX + col] = blocks[row][col];
+          // Same above-the-board case as #createDisplayBoard: a piece
+          // locking while its top row is still above row 0 (tall stack
+          // plus a rotation) has no board cell there — drop those cells
+          // instead of throwing on gameBoard[-1] right as the game ends.
+          const boardY = tetrominoY + row;
+          if (boardY < 0) continue;
+          this.#gameBoard[boardY][tetrominoX + col] = blocks[row][col];
         }
       }
     }
