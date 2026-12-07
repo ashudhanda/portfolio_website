@@ -23,6 +23,39 @@ const ContactSection = lazy(() => import('@/components/sections/ContactSection')
 const RatingSection = lazy(() => import('@/components/sections/RatingSection'));
 const NewsletterSection = lazy(() => import('@/components/sections/NewsletterSection'));
 
+// Max retries/delay for scrolling to a hash target. Sections below the
+// hero are lazy-loaded, so on a fresh load with a hash (e.g. /#projects)
+// the target element does not exist yet when the first scroll attempt
+// runs — retry until it mounts instead of silently staying at the top.
+const HASH_SCROLL_MAX_ATTEMPTS = 8;
+const HASH_SCROLL_RETRY_MS = 250;
+
+/**
+ * Scrolls to the element named by the current location hash, retrying
+ * while lazy-loaded sections are still mounting. Uses getElementById
+ * instead of querySelector: a bare "#" or a hash with selector-special
+ * characters would make querySelector throw a SyntaxError; an id lookup
+ * treats the text literally.
+ */
+function scrollToHash(attempt = 0): void {
+  const hash = window.location.hash;
+  if (hash.length <= 1) return;
+  const element = document.getElementById(hash.slice(1));
+  if (element) {
+    // Small delay so the section's own mount/layout settles first.
+    window.setTimeout(() => {
+      element.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }, 100);
+    return;
+  }
+  if (attempt < HASH_SCROLL_MAX_ATTEMPTS) {
+    window.setTimeout(() => scrollToHash(attempt + 1), HASH_SCROLL_RETRY_MS);
+  }
+}
+
 // Loading component for suspense fallback
 const SectionSkeleton = () => (
   <div className="w-full py-8 sm:py-16">
@@ -87,25 +120,10 @@ const Index = () => {
       });
     };
     
-    // Add hash change event to improve navigation
-    const handleHashChange = () => {
-      const hash = window.location.hash;
-      // getElementById instead of querySelector: a bare "#" or a hash with
-      // selector-special characters would make querySelector throw a
-      // SyntaxError; an id lookup treats the text literally.
-      if (hash.length > 1) {
-        const element = document.getElementById(hash.slice(1));
-        if (element) {
-          // Add slight delay to ensure smooth scrolling
-          setTimeout(() => {
-            element.scrollIntoView({ 
-              behavior: 'smooth',
-              block: 'start'
-            });
-          }, 100);
-        }
-      }
-    };
+    // Hash navigation: scroll to the section named by the hash, on load
+    // and whenever the hash changes (scrollToHash retries while the
+    // lazy-loaded sections are still mounting).
+    const handleHashChange = () => scrollToHash();
     
     window.addEventListener('hashchange', handleHashChange);
     // Check hash on initial load
