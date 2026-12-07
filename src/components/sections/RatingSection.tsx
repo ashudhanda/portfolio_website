@@ -40,6 +40,19 @@ function parseStoredRating(raw: string | null): number | null {
   return Number.isFinite(parsed) && parsed >= 1 && parsed <= 5 ? parsed : null;
 }
 
+// Formspree error bodies are JSON when the request is rejected, but a
+// proxy/gateway failure can return plain text or an empty body —
+// response.json() would throw a SyntaxError there and mask the real
+// failure, so treat an unparsable body as "no message" instead.
+async function readErrorMessage(response: Response): Promise<string | null> {
+  const data: unknown = await response.json().catch(() => null);
+  if (data !== null && typeof data === 'object' && 'error' in data) {
+    const message = (data as { error?: unknown }).error;
+    return typeof message === 'string' ? message : null;
+  }
+  return null;
+}
+
 const RatingSection = () => {
   const [hasRated, setHasRated] = useState(false);
   const [savedRating, setSavedRating] = useState(0);
@@ -103,10 +116,8 @@ const RatingSection = () => {
         body: JSON.stringify(formData),
       });
 
-      const responseData = await response.json();
-
       if (!response.ok) {
-        throw new Error(responseData.error || 'Network response was not ok');
+        throw new Error((await readErrorMessage(response)) || 'Network response was not ok');
       }
 
       // Store the result in localStorage for persistence on client
