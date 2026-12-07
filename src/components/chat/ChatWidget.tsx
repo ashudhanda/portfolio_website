@@ -164,6 +164,27 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
   const [showGif, setShowGif] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
+  // Pending step-transition timers, tracked so they can be cancelled when
+  // the chat closes: without this, a 500ms "not built yet" / next-step
+  // timer fired after close would append messages to a closed chat, which
+  // the visitor then finds waiting on reopen.
+  const pendingTimersRef = useRef<number[]>([]);
+  const later = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      pendingTimersRef.current = pendingTimersRef.current.filter((t) => t !== id);
+      fn();
+    }, ms);
+    pendingTimersRef.current.push(id);
+  };
+
+  // Drop any pending step-transition timers when the chat closes: a
+  // closed chat must not keep talking.
+  useEffect(() => {
+    if (!isOpen) {
+      pendingTimersRef.current.forEach((id) => window.clearTimeout(id));
+      pendingTimersRef.current = [];
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen && messages.length === 0) {
@@ -202,7 +223,7 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
         };
         setMessages(prev => [...prev, userMessage]);
       }
-      setTimeout(() => {
+      later(() => {
         setMessages(prev => [...prev, {
           content: "That part of the tour isn't built yet — pick another option and I'll keep going!",
           timestamp: new Date(),
@@ -227,7 +248,7 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
     }
 
     if (step.messages && step.messages.length > 0) {
-      setTimeout(() => {
+      later(() => {
         setMessages(prev => [...prev, ...step.messages!]);
         setShowOptions(!!step.options && !step.inputRequired);
       }, 500);
@@ -284,7 +305,7 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
       );
 
       if (nextStepId) {
-        setTimeout(() => {
+        later(() => {
           goToNextStep(nextStepId!);
         }, 500);
       }
