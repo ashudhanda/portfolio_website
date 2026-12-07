@@ -18,7 +18,7 @@ This portfolio is more than just a webpage — it's a complete showcase of my jo
 - 🏆 Certifications Section (Improved grid layout)
 - ✍️ Integrated Blog Highlights & Blog Section
 - 💼 Project Portfolio with:
-  - Live GitHub API integration
+  - Curated project cards
   - Rich Descriptions
   - Live Demo Links
   - GitHub Repository Links
@@ -28,7 +28,6 @@ This portfolio is more than just a webpage — it's a complete showcase of my jo
 - 💬 Testimonials Carousel
 - ⭐ Interactive Rating/Feedback Section
 - 📞 Contact Form with Validation
-- 📍 Embedded Google Maps Location (optional)
 - 📱 Floating WhatsApp Contact Icon
 - 🧩 Modular, Reusable Components
 - 🧪 SEO Meta Tags & Social Sharing Optimized
@@ -233,4 +232,4 @@ I extend my heartfelt gratitude for any invaluable contribution to this project!
 
 ---
 
-Last updated: 2026-11-17
+Last updated: 2026-12-07
