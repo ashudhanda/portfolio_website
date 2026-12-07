@@ -43,6 +43,13 @@ const Blog = () => {
     setCurrentPage(pageNumber);
   };
 
+  // Pager links are anchors: give them an href so they are keyboard
+  // focusable, and cancel the "#" jump (handlePageChange scrolls instead).
+  const handlePagerClick = (e: React.MouseEvent, pageNumber: number) => {
+    e.preventDefault();
+    handlePageChange(pageNumber);
+  };
+
   return (
     <div className="flex flex-col min-h-screen">
       <Navbar />
@@ -133,15 +140,17 @@ const Blog = () => {
                   <PaginationContent>
                     {currentPage > 1 && (
                       <PaginationItem>
-                        <PaginationPrevious onClick={() => handlePageChange(currentPage - 1)} />
+                        <PaginationPrevious href="#" onClick={(e) => handlePagerClick(e, currentPage - 1)} />
                       </PaginationItem>
                     )}
                     
                     {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
                       <PaginationItem key={page}>
                         <PaginationLink
+                          href="#"
                           isActive={page === currentPage}
-                          onClick={() => handlePageChange(page)}
+                          aria-label={`Go to page ${page}`}
+                          onClick={(e) => handlePagerClick(e, page)}
                         >
                           {page}
                         </PaginationLink>
@@ -150,7 +159,7 @@ const Blog = () => {
                     
                     {currentPage < totalPages && (
                       <PaginationItem>
-                        <PaginationNext onClick={() => handlePageChange(currentPage + 1)} />
+                        <PaginationNext href="#" onClick={(e) => handlePagerClick(e, currentPage + 1)} />
                       </PaginationItem>
                     )}
                   </PaginationContent>
