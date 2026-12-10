@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import Index from "./pages/Index";
 import Blog from "./pages/Blog";
@@ -15,6 +15,25 @@ import LoadingScreen from "./components/LoadingScreen";
 // Module-level client: created once for the app lifetime, not inside App,
 // so re-renders never discard the cache and refetch every query.
 const queryClient = new QueryClient();
+
+/**
+ * Scrolls to the top whenever the route changes: react-router keeps the
+ * scroll position across navigations, so opening a blog post from a
+ * scrolled-down list would otherwise land mid-page. Skipped when the new
+ * URL carries a hash — /#section deep-links are handled by Index's
+ * scrollToHash instead, and scrolling to top first would fight it.
+ */
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (!hash) {
+      window.scrollTo(0, 0);
+    }
+  }, [pathname, hash]);
+
+  return null;
+}
 
 const App = () => {
   const [isLoading, setIsLoading] = useState(true);
@@ -38,6 +57,7 @@ const App = () => {
             <Toaster />
             <Sonner />
             <BrowserRouter>
+              <ScrollToTop />
               <ChatProvider>
                 {/* Responsive container: prevents any child element from exceeding viewport */}
                 <div className="w-full max-w-[100vw] mx-auto px-4 sm:px-6 lg:px-8">
