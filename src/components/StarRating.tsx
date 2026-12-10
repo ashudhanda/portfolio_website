@@ -49,6 +49,17 @@ const StarRating = ({
     }
   }, [initialRating, isRated]);
 
+  // Store a rating in local storage. Guarded: setItem throws in private
+  // browsing mode and when storage is full, and a failed write must not
+  // break the rating flow that already succeeded.
+  const persistRating = (value: number) => {
+    try {
+      localStorage.setItem('portfolioRating', value.toString());
+    } catch (error) {
+      console.error('Could not persist rating to localStorage:', error);
+    }
+  };
+
   const handleRating = async (selectedRating: number) => {
     if (isRated || isSaving) return;
 
@@ -65,6 +76,10 @@ const StarRating = ({
           description: "Your feedback has been recorded!",
           duration: 3000,
         });
+        // Persist only after the save succeeded: on failure the lock is
+        // released so the visitor can retry, and a vote that was never
+        // saved must not sit in localStorage as if it had been.
+        persistRating(selectedRating);
       } catch (error) {
         console.error("Error saving rating:", error);
         toast.error("Could not save your rating", {
@@ -82,15 +97,7 @@ const StarRating = ({
         description: "I appreciate your feedback!",
         duration: 3000,
       });
-    }
-
-    // Store rating in local storage. Guarded: setItem throws in private
-    // browsing mode and when storage is full, and a failed write must not
-    // break the rating flow that already succeeded.
-    try {
-      localStorage.setItem('portfolioRating', selectedRating.toString());
-    } catch (error) {
-      console.error('Could not persist rating to localStorage:', error);
+      persistRating(selectedRating);
     }
   };
 
