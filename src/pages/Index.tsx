@@ -4,7 +4,6 @@ import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import { ChevronUp } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 // Import main sections directly
@@ -71,7 +70,6 @@ const SectionSkeleton = () => (
 const Index = () => {
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [lowEndDevice, setLowEndDevice] = useState(false);
   const isMobile = useIsMobile();
   // Guards the scroll handler so at most one rAF is pending at a time.
   const ticking = useRef(false);
@@ -81,32 +79,6 @@ const Index = () => {
     const timer = setTimeout(() => {
       setIsLoaded(true);
     }, 100);
-    
-    // Check if device is low-end based on memory and processor
-    const checkDevicePerformance = () => {
-      // deviceMemory is Chrome-only and absent from lib.dom, so read it
-      // through a narrow extension type instead of @ts-ignore.
-      const { deviceMemory } = navigator as Navigator & { deviceMemory?: number };
-      if (deviceMemory !== undefined && deviceMemory < 4) {
-        setLowEndDevice(true);
-        return;
-      }
-      
-      // Using a simple time-based test as fallback
-      const start = performance.now();
-      let sum = 0;
-      for (let i = 0; i < 1000000; i++) {
-        sum += i;
-      }
-      const end = performance.now();
-      
-      // If the test takes more than 100ms, consider it a low-end device
-      if (end - start > 100) {
-        setLowEndDevice(true);
-      }
-    };
-    
-    checkDevicePerformance();
     
     const handleScroll = () => {
       // One rAF per scroll burst: without the guard every scroll event
@@ -146,94 +118,90 @@ const Index = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Customize ScrollArea options based on device
-  // Fix: Use proper type literal instead of string variable
-  const scrollAreaProps = {
-    className: "h-screen w-full",
-    // Use simpler scroll behavior on low-end devices
-    type: lowEndDevice ? "auto" as const : "hover" as const
-  };
-
+  // The page scrolls on the window (not inside a ScrollArea viewport):
+  // Navbar's scroll-spy/shrink, the scroll-to-top button and the
+  // WhatsApp button's hide-on-scroll all read window.scrollY, and a
+  // Radix ScrollArea viewport would trap the scroll inside itself and
+  // leave window.scrollY at 0, silently disabling all of them. The
+  // Blog pages already scroll on the window; the home page now matches.
   return (
-    <ScrollArea {...scrollAreaProps}>
-      <div className={`flex flex-col min-h-screen w-full overflow-hidden transition-opacity duration-500 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
-        <Navbar />
+    <div className={`flex flex-col min-h-screen w-full overflow-hidden transition-opacity duration-500 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
+      <Navbar />
         
-        <main className="flex-1 w-full">
-          {/* Hero section is not lazy loaded for immediate display */}
-          <HeroSection />
-          
-          {/* Lazy-loaded sections with suspense fallbacks */}
-          <Suspense fallback={<SectionSkeleton />}>
-            <AboutSection />
-          </Suspense>
-          
-          <Suspense fallback={<SectionSkeleton />}>
-            <CareerSection />
-          </Suspense>
-          
-          <Suspense fallback={<SectionSkeleton />}>
-            <SkillsSection />
-          </Suspense>
-          
-          <Suspense fallback={<SectionSkeleton />}>
-            <EducationSection />
-          </Suspense>
+      <main className="flex-1 w-full">
+        {/* Hero section is not lazy loaded for immediate display */}
+        <HeroSection />
+        
+        {/* Lazy-loaded sections with suspense fallbacks */}
+        <Suspense fallback={<SectionSkeleton />}>
+          <AboutSection />
+        </Suspense>
+        
+        <Suspense fallback={<SectionSkeleton />}>
+          <CareerSection />
+        </Suspense>
+        
+        <Suspense fallback={<SectionSkeleton />}>
+          <SkillsSection />
+        </Suspense>
+        
+        <Suspense fallback={<SectionSkeleton />}>
+          <EducationSection />
+        </Suspense>
 
-          <Suspense fallback={<SectionSkeleton />}>
-            <TetrisSection />
-          </Suspense>
+        <Suspense fallback={<SectionSkeleton />}>
+          <TetrisSection />
+        </Suspense>
 
-          <Suspense fallback={<SectionSkeleton />}>
-            <ProjectsSection />
-          </Suspense>
-          
-          <Suspense fallback={<SectionSkeleton />}>
-            <BlogSection />
-          </Suspense>
-          
-          <Suspense fallback={<SectionSkeleton />}>
-            <TestimonialsSection />
-          </Suspense>
+        <Suspense fallback={<SectionSkeleton />}>
+          <ProjectsSection />
+        </Suspense>
+        
+        <Suspense fallback={<SectionSkeleton />}>
+          <BlogSection />
+        </Suspense>
+        
+        <Suspense fallback={<SectionSkeleton />}>
+          <TestimonialsSection />
+        </Suspense>
 
-          <Suspense fallback={<SectionSkeleton />}>
-            <ContactSection />
-          </Suspense>
-          
-          <Suspense fallback={<SectionSkeleton />}>
-            <NewsletterSection />
-          </Suspense>
-          
-          <Suspense fallback={<SectionSkeleton />}>
-            <RatingSection />
-          </Suspense>
-        </main>
+        <Suspense fallback={<SectionSkeleton />}>
+          <ContactSection />
+        </Suspense>
         
-        <Footer />
+        <Suspense fallback={<SectionSkeleton />}>
+          <NewsletterSection />
+        </Suspense>
         
-        {/* Scroll to top button - improved animation and mobile touch target */}
-        <button
-          onClick={scrollToTop}
-          // When hidden the button is opacity-0 + pointer-events-none, but
-          // that alone leaves it in the tab order — drop it out until it
-          // is actually shown.
-          tabIndex={showScrollTop ? 0 : -1}
-          className={`fixed right-4 sm:right-6 bottom-20 sm:bottom-24 p-2 sm:p-3 rounded-full bg-primary text-white shadow-lg transition-all duration-300 z-40 ${
-            showScrollTop ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-90 translate-y-4 pointer-events-none'
-          }`}
-          aria-label="Scroll to top"
-          style={{ touchAction: 'manipulation' }}
-        >
-          <ChevronUp size={isMobile ? 22 : 18} aria-hidden="true" />
-        </button>
-        
-        {/* WhatsApp Button */}
-        <WhatsAppButton 
-          phoneNumber="254798750585" 
-          message="Hi Mwaki Denis👋! I saw your amazing✨ portfolio and I'm interested in working together🤝 on a project. When would be a good time to chat?"
-        />
-      </div>
-    </ScrollArea>
+        <Suspense fallback={<SectionSkeleton />}>
+          <RatingSection />
+        </Suspense>
+      </main>
+      
+      <Footer />
+      
+      {/* Scroll to top button - improved animation and mobile touch target */}
+      <button
+        onClick={scrollToTop}
+        // When hidden the button is opacity-0 + pointer-events-none, but
+        // that alone leaves it in the tab order — drop it out until it
+        // is actually shown.
+        tabIndex={showScrollTop ? 0 : -1}
+        className={`fixed right-4 sm:right-6 bottom-20 sm:bottom-24 p-2 sm:p-3 rounded-full bg-primary text-white shadow-lg transition-all duration-300 z-40 ${
+          showScrollTop ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-90 translate-y-4 pointer-events-none'
+        }`}
+        aria-label="Scroll to top"
+        style={{ touchAction: 'manipulation' }}
+      >
+        <ChevronUp size={isMobile ? 22 : 18} aria-hidden="true" />
+      </button>
+      
+      {/* WhatsApp Button */}
+      <WhatsAppButton 
+        phoneNumber="254798750585" 
+        message="Hi Mwaki Denis👋! I saw your amazing✨ portfolio and I'm interested in working together🤝 on a project. When would be a good time to chat?"
+      />
+    </div>
   );
 };
 
