@@ -15,22 +15,27 @@ const MOBILE_BREAKPOINT = 768
  */
 export function useIsMobile() {
   const [isMobile, setIsMobile] = React.useState<boolean>(
-    () => typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT
+    // Read the media query itself, not window.innerWidth: innerWidth
+    // includes the vertical scrollbar's width while the query does not,
+    // so at the 768px boundary the two can disagree about which side of
+    // the breakpoint the viewport is on.
+    () => typeof window !== 'undefined' && window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`).matches
   )
 
   React.useEffect(() => {
     // Check if we're on the client-side
     if (typeof window === 'undefined') return;
 
-    // Initial check
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-
     // Create media query
     const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
 
-    // Define handler
+    // Initial check
+    setIsMobile(mql.matches)
+
+    // Define handler — read the query that fired, not innerWidth (see
+    // the state initializer above for why the two can disagree).
     const handleResize = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
+      setIsMobile(mql.matches)
     }
 
     // Modern event listener
