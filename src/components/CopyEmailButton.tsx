@@ -46,8 +46,14 @@ const CopyEmailButton = ({ email }: CopyEmailButtonProps) => {
     textarea.value = email;
     textarea.style.position = 'fixed';
     textarea.style.opacity = '0';
+    // readOnly keeps iOS from popping the keyboard when the field is
+    // focused for selection below.
+    textarea.readOnly = true;
     document.body.appendChild(textarea);
     textarea.select();
+    // select() alone does not select the text on iOS Safari — the range
+    // has to be set explicitly, or the copy silently copies nothing.
+    textarea.setSelectionRange(0, textarea.value.length);
     try {
       if (!document.execCommand('copy')) {
         throw new Error('execCommand copy failed');
