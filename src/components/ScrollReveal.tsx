@@ -129,7 +129,10 @@ const ScrollReveal = ({
       ref={ref}
       className={`reveal ${animationClass} ${isVisible ? 'reveal-visible' : ''} ${className}`}
       style={{ 
-        willChange: 'opacity, transform',
+        // willChange only while the reveal is still pending: keeping it
+        // after the animation pins a compositing layer on every revealed
+        // element for the rest of the page's life.
+        willChange: isVisible ? undefined : 'opacity, transform',
         transitionDuration: `${duration}ms`,
         // Use hardware acceleration for smoother animations
         transform: isVisible ? 'translate3d(0, 0, 0)' : undefined
