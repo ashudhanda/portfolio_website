@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, Code, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ThemeSwitcher from "./ThemeSwitcher";
@@ -48,6 +48,23 @@ const Navbar = () => {
   const [activeSection, setActiveSection] = useState("");
   // Reactive pathname for the Blog link's active state (see isLinkActive).
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+
+  // Section links are plain <a href="/#..."> anchors so the browser fires
+  // a hashchange that Index's scrollToHash listens for — but from any other
+  // page (/blog, /blog/:id) that anchor is a full document navigation: the
+  // app reloads and the 5s splash screen plays before the section is
+  // reached. From off-home pages, navigate client-side instead; Index
+  // mounts fresh and its hash effect scrolls to the section. On the home
+  // page itself the default anchor behaviour is kept: a client-side
+  // navigate to the same path would not fire hashchange, so nothing
+  // would scroll.
+  const handleSectionClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (pathname !== "/") {
+      e.preventDefault();
+      navigate(href);
+    }
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -177,7 +194,8 @@ const Navbar = () => {
                     </Link>
                   ) : (
                     <a 
-                      href={link.href} 
+                      href={link.href}
+                      onClick={(e) => handleSectionClick(e, link.href)}
                       aria-current={ariaCurrentFor(link, isActive)}
                       className={`text-sm font-medium transition-colors relative after:absolute after:bottom-0 after:left-0 after:h-[2px] after:bg-primary after:transition-all ${
                         isActive 
@@ -239,7 +257,8 @@ const Navbar = () => {
                     </Link>
                   ) : (
                     <a 
-                      href={link.href} 
+                      href={link.href}
+                      onClick={(e) => handleSectionClick(e, link.href)}
                       aria-current={ariaCurrentFor(link, isActive)}
                       className={`block py-3 px-4 rounded-lg transition-all ${
                         isActive ? "bg-primary/10 text-foreground font-medium" : "text-foreground/80 hover:bg-background hover:text-foreground"
