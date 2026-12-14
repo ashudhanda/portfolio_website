@@ -70,6 +70,7 @@ class Controller {
 
   #update() {
     this.#game.moveTetrominoDown();
+    this.#finishIfGameOver();
     // Levelling up mid-game must actually speed the pieces up: the
     // interval was fixed when play started, so restart it whenever the
     // level-derived speed no longer matches the running timer.
@@ -94,6 +95,17 @@ class Controller {
     this.#isPlaying = false;
     this.#stopDropTimer();
     this.#updateView();
+  }
+
+  // Game over must stop the drop timer and tell the component, not
+  // just draw the end screen: otherwise the interval keeps ticking
+  // forever and the page stays scroll-locked (isGamePlaying never
+  // flips back) until the visitor happens to press Enter.
+  #finishIfGameOver() {
+    if (!this.#isPlaying || !this.#game.getState().isGameOver) return;
+    this.#isPlaying = false;
+    this.#stopDropTimer();
+    this.#onGameStateChange(false);
   }
 
   #reset() {
@@ -194,6 +206,7 @@ class Controller {
         if (this.#isPlaying && !gameState.isGameOver) {
           this.#stopDropTimer();
           this.#game.moveTetrominoDown();
+          this.#finishIfGameOver();
           this.#updateView();
         }
         break;
