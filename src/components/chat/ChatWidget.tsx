@@ -294,13 +294,17 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
     // Blank or whitespace-only input advances nothing: the "start" step's
     // onInput() returns null for it, so without this guard a blank message
     // would be posted and a "Welcome,   !" toast shown for no reason.
-    if (!newMessage.trim()) return;
+    // Trim once and use the trimmed value everywhere below: the raw
+    // input put "  Ashu  " in the bubble and "Welcome,   Ashu  !" in
+    // the toast.
+    const trimmedMessage = newMessage.trim();
+    if (!trimmedMessage) return;
     // A name submit already in flight (its goToNextStep is queued):
     // a second submit in that window would post the name twice.
     if (transitioningRef.current) return;
 
     const userMessage: ChatMessageProps = {
-      content: newMessage,
+      content: trimmedMessage,
       timestamp: new Date(),
       sender: "user",
       status: "sending"
@@ -314,13 +318,13 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
       const currentStepData = CONVERSATION_STEPS[currentStep];
 
       if (currentStep === "start") {
-        setUserName(newMessage);
-        toast.success(`Welcome, ${newMessage}!`);
+        setUserName(trimmedMessage);
+        toast.success(`Welcome, ${trimmedMessage}!`);
       }
 
       let nextStepId = null;
       if (currentStepData.onInput) {
-        nextStepId = currentStepData.onInput(newMessage);
+        nextStepId = currentStepData.onInput(trimmedMessage);
       }
 
       setMessages(prev =>
