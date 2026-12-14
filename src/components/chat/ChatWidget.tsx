@@ -154,6 +154,13 @@ const CONVERSATION_STEPS: Record<string, ConversationStep> = {
   // not defined here gets the not-built-yet fallback in goToNextStep().
 };
 
+// CONVERSATION_STEPS is built once at module load, so its messages'
+// timestamps are the page-load time. Clone them with a fresh timestamp
+// when they are actually shown, or a chat opened an hour later greets
+// the visitor with an hour-old clock time.
+const withFreshTimestamps = (messages: ChatMessageProps[]): ChatMessageProps[] =>
+  messages.map((message) => ({ ...message, timestamp: new Date() }));
+
 const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
   const [messages, setMessages] = useState<ChatMessageProps[]>([]);
   const [newMessage, setNewMessage] = useState("");
@@ -198,7 +205,7 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
     if (isOpen && messages.length === 0) {
       const initialStep = CONVERSATION_STEPS[currentStep];
       if (initialStep.messages) {
-        setMessages(initialStep.messages);
+        setMessages(withFreshTimestamps(initialStep.messages));
       }
       setShowOptions(!!initialStep.options && !initialStep.inputRequired);
       if (initialStep.gif) {
@@ -261,7 +268,7 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
     if (step.messages && step.messages.length > 0) {
       later(() => {
         transitioningRef.current = false;
-        setMessages(prev => [...prev, ...step.messages!]);
+        setMessages(prev => [...prev, ...withFreshTimestamps(step.messages!)]);
         setShowOptions(!!step.options && !step.inputRequired);
       }, 500);
     } else {
