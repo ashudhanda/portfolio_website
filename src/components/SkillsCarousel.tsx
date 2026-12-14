@@ -27,6 +27,17 @@ const SkillsCarousel = ({ skillsData }: SkillsCarouselProps) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [autoScrollEnabled, setAutoScrollEnabled] = useState(true);
   const animationRef = useRef<number | null>(null);
+  // Pending "resume after touch" timer, tracked so a fresh touch (or
+  // unmount) can cancel it: an untracked timer fired 1.5s after the
+  // previous touchend even if the visitor was touching again, and
+  // restarted auto-scroll under their finger.
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearResumeTimer = () => {
+    if (resumeTimerRef.current !== null) {
+      clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+  };
   const { ref, inView } = useInView({ threshold: 0.1 });
   const isMobile = useIsMobile();
 
@@ -61,7 +72,10 @@ const SkillsCarousel = ({ skillsData }: SkillsCarouselProps) => {
   };
 
   // Pause scrolling on hover/touch
-  const pauseAutoScroll = () => setAutoScrollEnabled(false);
+  const pauseAutoScroll = () => {
+    clearResumeTimer();
+    setAutoScrollEnabled(false);
+  };
   const resumeAutoScroll = () => {
     setAutoScrollEnabled(true);
     startAutoScroll();
@@ -73,8 +87,13 @@ const SkillsCarousel = ({ skillsData }: SkillsCarouselProps) => {
   };
 
   const handleTouchEnd = () => {
-    // Add slight delay before resuming autoscroll
-    setTimeout(resumeAutoScroll, 1500);
+    // Add slight delay before resuming autoscroll; replace any timer
+    // still pending from an earlier touchend.
+    clearResumeTimer();
+    resumeTimerRef.current = setTimeout(() => {
+      resumeTimerRef.current = null;
+      resumeAutoScroll();
+    }, 1500);
   };
 
   // Start scrolling when in view
@@ -94,6 +113,7 @@ const SkillsCarousel = ({ skillsData }: SkillsCarouselProps) => {
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
       }
+      clearResumeTimer();
     };
   }, []);
 
