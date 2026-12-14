@@ -120,12 +120,41 @@ class Controller {
   }
 
   #handleKeyDown(event) {
+    // The listener is on document, so it sees every keystroke on the
+    // page: typing a space in the contact/newsletter/chat inputs, or
+    // pressing Space/Enter on a focused button or link, must not also
+    // start/pause the game. Modifier combos (Ctrl+Enter etc.) are
+    // browser/OS shortcuts, not game input.
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target;
+    const tagName = target?.tagName;
+    if (
+      tagName === "INPUT" ||
+      tagName === "TEXTAREA" ||
+      tagName === "SELECT" ||
+      target?.isContentEditable
+    ) {
+      return;
+    }
+    if (
+      (event.key === Controller.#KEYS.SPACE || event.key === Controller.#KEYS.ENTER) &&
+      typeof target?.closest === "function" &&
+      target.closest("button, a, [role='button']")
+    ) {
+      return;
+    }
+
     const gameState = this.#game.getState();
 
     switch (event.key) {
       case Controller.#KEYS.SPACE:
       case Controller.#KEYS.ENTER:
-        this.#handlePauseOrRestart(gameState);
+        // Holding the key auto-repeats keydown: without this, one long
+        // press toggles pause/resume many times and lands at random.
+        // (Arrow keys keep their repeat — that is how pieces move fast.)
+        if (!event.repeat) {
+          this.#handlePauseOrRestart(gameState);
+        }
         break;
       case Controller.#KEYS.LEFT_ARROW:
         if (this.#isPlaying && !gameState.isGameOver) {
