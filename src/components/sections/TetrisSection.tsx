@@ -27,6 +27,9 @@ class Controller {
   #game;
   #view;
   #dropTimerId = null;
+  // Interval the running drop timer was started with, so #update() can
+  // spot a level-up and restart the timer at the faster speed.
+  #dropSpeed = null;
   #isPlaying = false;
   #onGameStateChange;
   // Bound handlers, stored once so destroy() can remove the exact
@@ -67,6 +70,17 @@ class Controller {
 
   #update() {
     this.#game.moveTetrominoDown();
+    // Levelling up mid-game must actually speed the pieces up: the
+    // interval was fixed when play started, so restart it whenever the
+    // level-derived speed no longer matches the running timer.
+    if (
+      this.#isPlaying &&
+      this.#dropTimerId &&
+      this.#calculateDropSpeed() !== this.#dropSpeed
+    ) {
+      this.#stopDropTimer();
+      this.#startDropTimer();
+    }
     this.#updateView();
   }
 
@@ -108,6 +122,7 @@ class Controller {
   #startDropTimer() {
     if (!this.#dropTimerId) {
       const dropSpeed = this.#calculateDropSpeed();
+      this.#dropSpeed = dropSpeed;
       this.#dropTimerId = setInterval(() => this.#update(), dropSpeed);
     }
   }
@@ -116,6 +131,7 @@ class Controller {
     if (this.#dropTimerId) {
       clearInterval(this.#dropTimerId);
       this.#dropTimerId = null;
+      this.#dropSpeed = null;
     }
   }
 
