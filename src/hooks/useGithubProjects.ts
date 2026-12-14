@@ -26,6 +26,36 @@ interface UseGithubProjectsReturn {
 }
 
 /**
+ * GitHub's homepage field is free text from the repo owner: it is often
+ * a bare domain ("example.com", which the browser would resolve as a
+ * relative path on this site) and could in principle be a non-http
+ * scheme. Normalise it to an absolute http(s) URL, or drop it so the
+ * card simply shows no live-demo link.
+ */
+const normalizeHomepage = (homepage?: string | null): string | undefined => {
+  const trimmed = homepage?.trim();
+  if (!trimmed) return undefined;
+  // An explicit scheme that is not http(s) (javascript:, data:, ...)
+  // is rejected outright; host:port is not a scheme.
+  const scheme = trimmed.match(/^([a-z][a-z0-9+.-]*):/i)?.[1]?.toLowerCase();
+  const isHostPort = /^[a-z0-9.-]+:\d+(\/|$)/i.test(trimmed);
+  if (scheme && scheme !== 'http' && scheme !== 'https' && !isHostPort) {
+    return undefined;
+  }
+  const withScheme = scheme && !isHostPort
+    ? trimmed
+    : `https://${trimmed.replace(/^\/\//, '')}`;
+  try {
+    const url = new URL(withScheme);
+    return url.protocol === 'http:' || url.protocol === 'https:'
+      ? url.toString()
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
  * Fetches the user's public repos from the GitHub REST API, keeps only the
  * GITHUB_WHITELIST repos, and transforms each one into the shape the
  * portfolio project cards expect (title, tags, stars, forks, links...),
@@ -101,7 +131,7 @@ export const useGithubProjects = (): UseGithubProjectsReturn => {
         // An empty topics array is truthy, so fall back on length, not ||:
         // otherwise a repo with no topics gets zero tags instead of its language.
         tags: repo.topics?.length ? repo.topics.slice(0, 6) : [repo.language || 'Code'].filter(Boolean),
-        liveDemoUrl: repo.homepage || undefined,
+        liveDemoUrl: normalizeHomepage(repo.homepage),
         githubUrl: repo.html_url,
         year: new Date(repo.created_at).getFullYear().toString(),
         type: repo.language || 'Project',
