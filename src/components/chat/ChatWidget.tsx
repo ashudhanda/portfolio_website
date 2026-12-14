@@ -169,6 +169,11 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
   // timer fired after close would append messages to a closed chat, which
   // the visitor then finds waiting on reopen.
   const pendingTimersRef = useRef<number[]>([]);
+  // True while a step transition is waiting on its 500ms timer. The
+  // option buttons stay visible during that window, so without this
+  // guard a double-click (or a second name submit) ran goToNextStep
+  // twice and appended the same bot messages twice.
+  const transitioningRef = useRef(false);
   const later = (fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
       pendingTimersRef.current = pendingTimersRef.current.filter((t) => t !== id);
@@ -183,6 +188,9 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
     if (!isOpen) {
       pendingTimersRef.current.forEach((id) => window.clearTimeout(id));
       pendingTimersRef.current = [];
+      // The pending transition was just cancelled, so release its lock
+      // too — otherwise the reopened chat would ignore every click.
+      transitioningRef.current = false;
     }
   }, [isOpen]);
 
@@ -208,6 +216,8 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
   }, [messages, isOpen, showOptions, showGif]);
 
   const goToNextStep = (nextStepId: string) => {
+    if (transitioningRef.current) return;
+    transitioningRef.current = true;
     const step = CONVERSATION_STEPS[nextStepId];
     if (!step) {
       // Some options point at steps that were never defined (e.g.
@@ -224,6 +234,7 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
         setMessages(prev => [...prev, userMessage]);
       }
       later(() => {
+        transitioningRef.current = false;
         setMessages(prev => [...prev, {
           content: "That part of the tour isn't built yet — pick another option and I'll keep going!",
           timestamp: new Date(),
@@ -249,10 +260,14 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
 
     if (step.messages && step.messages.length > 0) {
       later(() => {
+        transitioningRef.current = false;
         setMessages(prev => [...prev, ...step.messages!]);
         setShowOptions(!!step.options && !step.inputRequired);
       }, 500);
     } else {
+      // No delayed messages (e.g. the gif step): options are usable
+      // right away, so the transition lock ends here.
+      transitioningRef.current = false;
       setShowOptions(!!step.options && !step.inputRequired);
     }
 
@@ -273,6 +288,9 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
     // onInput() returns null for it, so without this guard a blank message
     // would be posted and a "Welcome,   !" toast shown for no reason.
     if (!newMessage.trim()) return;
+    // A name submit already in flight (its goToNextStep is queued):
+    // a second submit in that window would post the name twice.
+    if (transitioningRef.current) return;
 
     const userMessage: ChatMessageProps = {
       content: newMessage,
@@ -305,7 +323,9 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
       );
 
       if (nextStepId) {
+        transitioningRef.current = true;
         later(() => {
+          transitioningRef.current = false;
           goToNextStep(nextStepId!);
         }, 500);
       }
