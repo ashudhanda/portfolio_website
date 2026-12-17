@@ -57,6 +57,17 @@ const ContactForm = () => {
 
     setIsSubmitting(true);
     
+    // AbortSignal.timeout is missing in older Safari (< 16) and some
+    // in-app webviews, where calling it would throw before the request
+    // is even sent. Fall back to an AbortController + timer there.
+    const timeoutController = new AbortController();
+    const timeoutId = typeof AbortSignal.timeout === 'function'
+      ? null
+      : setTimeout(() => timeoutController.abort(), SUBMIT_TIMEOUT_MS);
+    const signal = typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(SUBMIT_TIMEOUT_MS)
+      : timeoutController.signal;
+
     try {
       const response = await fetch(FORMSPREE_ENDPOINT, {
         method: 'POST',
@@ -67,7 +78,7 @@ const ContactForm = () => {
         },
         // Abort a hung submission instead of leaving the button disabled
         // forever; the TimeoutError branch below explains it to the visitor.
-        signal: AbortSignal.timeout(SUBMIT_TIMEOUT_MS),
+        signal,
       });
       
       if (response.ok) {
@@ -88,7 +99,10 @@ const ContactForm = () => {
     } catch (err) {
       // A timeout is the visitor's connection, not a broken form — say so
       // instead of the generic error.
-      if (err instanceof DOMException && err.name === 'TimeoutError') {
+      // The AbortController fallback aborts with AbortError, while
+      // AbortSignal.timeout rejects with TimeoutError — treat both as
+      // the same "took too long" case for the visitor.
+      if (err instanceof DOMException && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
         toast.error('Message took too long to send', {
           description: 'Please check your connection and try again.'
         });
@@ -98,12 +112,13 @@ const ContactForm = () => {
         });
       }
     } finally {
+      if (timeoutId !== null) clearTimeout(timeoutId);
       setIsSubmitting(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="glass p-4 sm:p-6 rounded-xl">
+    <form onSubmit={handleSubmit} aria-busy={isSubmitting} className="glass p-4 sm:p-6 rounded-xl">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
         <div className="space-y-2">
           <label htmlFor="name" className="text-sm font-medium">
