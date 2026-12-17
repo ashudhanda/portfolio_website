@@ -52,8 +52,11 @@ const WhatsAppButton = ({
   }, []);
 
   const handleClick = () => {
-    // Format the WhatsApp URL with the phoneNumber prop and encoded message
-    const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+    // wa.me only accepts digits in international format (no "+", spaces,
+    // or dashes), so strip anything else from the phoneNumber prop —
+    // "+254 798-750-585" would otherwise produce a broken link.
+    const digitsOnly = phoneNumber.replace(/\D/g, '');
+    const whatsappUrl = `https://wa.me/${digitsOnly}?text=${encodeURIComponent(message)}`;
     // "noopener,noreferrer" so the opened wa.me tab cannot reach back to
     // this page through window.opener (reverse tabnabbing).
     window.open(whatsappUrl, "_blank", "noopener,noreferrer");
