@@ -115,6 +115,13 @@ export const useGithubProjects = (): UseGithubProjectsReturn => {
 
       const data: GithubRepo[] = await response.json();
 
+      // A 200 response should be an array, but proxies and API changes
+      // can return an error object instead — fail with a clear message
+      // rather than crashing on .filter below.
+      if (!Array.isArray(data)) {
+        throw new Error('Unexpected response from the GitHub API.');
+      }
+
       // Filter repos by whitelist
       const filteredRepos = data.filter((repo) => {
         return GITHUB_WHITELIST.includes(repo.name);
@@ -133,7 +140,12 @@ export const useGithubProjects = (): UseGithubProjectsReturn => {
         tags: repo.topics?.length ? repo.topics.slice(0, 6) : [repo.language || 'Code'].filter(Boolean),
         liveDemoUrl: normalizeHomepage(repo.homepage),
         githubUrl: repo.html_url,
-        year: new Date(repo.created_at).getFullYear().toString(),
+        // An unparseable created_at would render the year as "NaN";
+        // fall back to an empty string so the card shows nothing odd.
+        year: (() => {
+          const parsed = new Date(repo.created_at);
+          return Number.isNaN(parsed.getTime()) ? '' : parsed.getFullYear().toString();
+        })(),
         type: repo.language || 'Project',
         stars: repo.stargazers_count,
         forks: repo.forks_count,
