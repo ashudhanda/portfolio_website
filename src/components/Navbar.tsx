@@ -256,14 +256,17 @@ const Navbar = () => {
                       {link.name}
                     </Link>
                   ) : (
-                    <a 
+                    <a
                       href={link.href}
-                      onClick={(e) => handleSectionClick(e, link.href)}
+                      // One handler for both jobs: this anchor previously
+                      // declared onClick twice, so only closeMenu ran and
+                      // the cross-page section navigation never fired
+                      // from the mobile menu.
+                      onClick={(e) => { handleSectionClick(e, link.href); closeMenu(); }}
                       aria-current={ariaCurrentFor(link, isActive)}
                       className={`block py-3 px-4 rounded-lg transition-all ${
                         isActive ? "bg-primary/10 text-foreground font-medium" : "text-foreground/80 hover:bg-background hover:text-foreground"
                       }`}
-                      onClick={closeMenu}
                     >
                       {link.name}
                     </a>
