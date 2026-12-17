@@ -38,9 +38,12 @@ const ProjectCard = ({
         <p className="text-sm sm:text-base text-muted-foreground mb-4">{description}</p>
         
         <div className="flex flex-wrap gap-2 mb-6">
-          {tags.map((tag) => (
-            <span 
-              key={tag} 
+          {tags.map((tag, index) => (
+            <span
+              // Index suffix: the same tag can legitimately appear twice
+              // (e.g. two "React" entries from API topics), and duplicate
+              // keys make React reuse the wrong pill on re-render.
+              key={`${tag}-${index}`}
               className="px-2 py-1 text-xs sm:text-sm bg-secondary rounded-full"
             >
               {tag}
@@ -76,6 +79,7 @@ const ProjectCard = ({
           src={imageSrc} 
           alt={`${title} project screenshot`} 
           loading="lazy"
+          decoding="async"
           className="w-full h-auto object-cover aspect-[16/10] hover:scale-105 transition-transform duration-500"
         />
       </div>
