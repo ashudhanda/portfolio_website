@@ -30,11 +30,16 @@ const StarRating = ({
   className,
   onSave,
 }: StarRatingProps) => {
-  const [rating, setRating] = useState(initialRating);
+  // Clamp caller-supplied values into range: a maxStars below 1 would
+  // render an empty widget, and an initialRating above maxStars would
+  // leave no star aria-checked (and persist an impossible vote).
+  const starCount = Math.max(1, Math.floor(maxStars));
+  const clampedInitial = Math.min(starCount, Math.max(0, Math.floor(initialRating)));
+  const [rating, setRating] = useState(clampedInitial);
   const [hoverRating, setHoverRating] = useState(0);
   // Locked from the start when mounted with an existing rating, so the
   // already-rated display cannot cast a second vote.
-  const [isRated, setIsRated] = useState(initialRating > 0);
+  const [isRated, setIsRated] = useState(clampedInitial > 0);
   const [isSaving, setIsSaving] = useState(false);
 
   // A rating can arrive after mount (e.g. the parent loads the saved vote
@@ -43,11 +48,11 @@ const StarRating = ({
   // keeps a vote the visitor just cast from being overwritten by a stale
   // prop.
   useEffect(() => {
-    if (initialRating > 0 && !isRated) {
-      setRating(initialRating);
+    if (clampedInitial > 0 && !isRated) {
+      setRating(clampedInitial);
       setIsRated(true);
     }
-  }, [initialRating, isRated]);
+  }, [clampedInitial, isRated]);
 
   // Store a rating in local storage. Guarded: setItem throws in private
   // browsing mode and when storage is full, and a failed write must not
@@ -107,7 +112,7 @@ const StarRating = ({
       aria-label="Rate this portfolio"
       className={cn("flex items-center justify-center gap-1", className)}
     >
-      {Array.from({ length: maxStars }).map((_, index) => {
+      {Array.from({ length: starCount }).map((_, index) => {
         const starValue = index + 1;
         const isActive = starValue <= (hoverRating || rating);
 
