@@ -38,9 +38,13 @@ const Blog = () => {
   const totalPages = Math.ceil(blogPosts.length / postsPerPage);
   
   const handlePageChange = (pageNumber: number) => {
+    // Clamp into the valid range: pager controls compute pageNumber from
+    // currentPage +/- 1, and an out-of-range value would slice an empty
+    // page of posts (or a negative slice start) instead of real content.
+    const clamped = Math.min(Math.max(1, pageNumber), Math.max(1, totalPages));
     // Reset scroll so each page starts at the top of the post list.
     window.scrollTo(0, 0);
-    setCurrentPage(pageNumber);
+    setCurrentPage(clamped);
   };
 
   // Pager links are anchors: give them an href so they are keyboard
