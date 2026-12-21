@@ -33,8 +33,13 @@ const StarRating = ({
   // Clamp caller-supplied values into range: a maxStars below 1 would
   // render an empty widget, and an initialRating above maxStars would
   // leave no star aria-checked (and persist an impossible vote).
-  const starCount = Math.max(1, Math.floor(maxStars));
-  const clampedInitial = Math.min(starCount, Math.max(0, Math.floor(initialRating)));
+  // Non-finite values need their own guard: Math.floor(NaN) is NaN and
+  // Math.max(1, NaN) is NaN, so a NaN maxStars would render zero stars
+  // and a NaN initialRating would leave rating stuck at NaN.
+  const starCount = Number.isFinite(maxStars) ? Math.max(1, Math.floor(maxStars)) : 5;
+  const clampedInitial = Number.isFinite(initialRating)
+    ? Math.min(starCount, Math.max(0, Math.floor(initialRating)))
+    : 0;
   const [rating, setRating] = useState(clampedInitial);
   const [hoverRating, setHoverRating] = useState(0);
   // Locked from the start when mounted with an existing rating, so the
