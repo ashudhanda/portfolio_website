@@ -36,23 +36,32 @@ const HASH_SCROLL_RETRY_MS = 250;
  * characters would make querySelector throw a SyntaxError; an id lookup
  * treats the text literally.
  */
-function scrollToHash(attempt = 0): void {
-  const hash = window.location.hash;
-  if (hash.length <= 1) return;
-  const element = document.getElementById(hash.slice(1));
-  if (element) {
-    // Small delay so the section's own mount/layout settles first.
-    window.setTimeout(() => {
-      element.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
-    }, 100);
-    return;
-  }
-  if (attempt < HASH_SCROLL_MAX_ATTEMPTS) {
-    window.setTimeout(() => scrollToHash(attempt + 1), HASH_SCROLL_RETRY_MS);
-  }
+function scrollToHash(): () => void {
+  // Every timer this call schedules, so the caller can cancel the whole
+  // retry chain: without cancellation a pending retry would still fire
+  // after the visitor navigates away (or a newer hash supersedes this
+  // one) and scroll a page that no longer shows the target section.
+  const timers: number[] = [];
+  const attempt = (n: number): void => {
+    const hash = window.location.hash;
+    if (hash.length <= 1) return;
+    const element = document.getElementById(hash.slice(1));
+    if (element) {
+      // Small delay so the section's own mount/layout settles first.
+      timers.push(window.setTimeout(() => {
+        element.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      }, 100));
+      return;
+    }
+    if (n < HASH_SCROLL_MAX_ATTEMPTS) {
+      timers.push(window.setTimeout(() => attempt(n + 1), HASH_SCROLL_RETRY_MS));
+    }
+  };
+  attempt(0);
+  return () => timers.forEach((t) => window.clearTimeout(t));
 }
 
 // Loading component for suspense fallback
@@ -94,22 +103,31 @@ const Index = () => {
     
     // Hash navigation: scroll to the section named by the hash, on load
     // and whenever the hash changes (scrollToHash retries while the
-    // lazy-loaded sections are still mounting).
-    const handleHashChange = () => scrollToHash();
-    
+    // lazy-loaded sections are still mounting). A new hash cancels the
+    // previous retry chain instead of letting two chains race.
+    let cancelHashScroll = scrollToHash();
+    const handleHashChange = () => {
+      cancelHashScroll();
+      cancelHashScroll = scrollToHash();
+    };
+
     window.addEventListener('hashchange', handleHashChange);
-    // Check hash on initial load
-    handleHashChange();
     
     // Passive true improves scroll performance
     window.addEventListener('scroll', handleScroll, { passive: true });
     
-    // Add CSS to improve scrolling performance
+    // Smooth-scroll in-page anchor jumps while the home page is mounted.
+    // Restore the previous value on unmount: leaving 'smooth' behind
+    // would make every later programmatic scroll (route changes, blog
+    // pagination) animate instead of jumping straight to the top.
+    const previousScrollBehavior = document.documentElement.style.scrollBehavior;
     document.documentElement.style.scrollBehavior = 'smooth';
-    
+
     return () => {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('hashchange', handleHashChange);
+      cancelHashScroll();
+      document.documentElement.style.scrollBehavior = previousScrollBehavior;
       clearTimeout(timer);
     };
   }, []);
