@@ -144,5 +144,9 @@ export const ACCENT_COLORS: Record<AccentColor, { bg: string; text: string; bord
  */
 export const getAccentColor = (index: number): AccentColor => {
   const colors: AccentColor[] = ['blue', 'purple', 'emerald', 'amber', 'crimson', 'cyan', 'pink', 'lime'];
-  return colors[((index % colors.length) + colors.length) % colors.length];
+  // Floor and finite-guard the index: a fractional index (1.5) or NaN
+  // would index the array with a non-integer key and return undefined,
+  // breaking the AccentColor return contract at runtime.
+  const safeIndex = Number.isFinite(index) ? Math.floor(index) : 0;
+  return colors[((safeIndex % colors.length) + colors.length) % colors.length];
 };
