@@ -25,7 +25,10 @@ const BlogPost = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Simulate loading from an API
+    // Simulate loading from an API. Clear the previous post first so a
+    // navigation to a new (or missing) id can never render the last
+    // article under the new URL while the lookup runs.
+    setPost(null);
     setIsLoading(true);
 
     // Clear on unmount / id change so a fast navigation away never calls
@@ -129,47 +132,23 @@ const BlogPost = () => {
             <div className="prose prose-lg dark:prose-invert max-w-none">
               <p className="lead">{post.excerpt}</p>
               
-              {/* Render the post's own content field instead of filler copy. */}
-              <p>{post.content}</p>
-              
-              <h2>Why This Topic Matters</h2>
-              
-              <p>
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. 
-                Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-              </p>
-              
-              <blockquote>
-                Important insights and takeaways from this article that are worth highlighting for emphasis and to break up the content.
-              </blockquote>
-              
-              <h2>Key Points to Consider</h2>
-              
-              <p>
-                Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. 
-                Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
-              </p>
-              
-              <ul>
-                <li>First important consideration for this topic</li>
-                <li>Second point that expands on the main ideas</li>
-                <li>Third element that provides additional context</li>
-                <li>Final point that wraps up this section</li>
-              </ul>
-              
-              <h2>Practical Applications</h2>
-              
-              <p>
-                Nam libero tempore, cum soluta nobis est eligendi optio cumque nihil impedit quo minus id quod maxime placeat 
-                facere possimus, omnis voluptas assumenda est, omnis dolor repellendus.
-              </p>
-              
-              <h2>Conclusion</h2>
-              
-              <p>
-                At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque 
-                corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate non provident.
-              </p>
+              {/* Render only the post's own article body. Posts whose
+                  content is still the data file's stub text get an
+                  honest "coming soon" note instead of placeholder or
+                  lorem-ipsum filler presented as the article. Real
+                  bodies render paragraph by paragraph (blank-line
+                  separated) so multi-paragraph posts keep their shape. */}
+              {post.content.trim() !== '' &&
+              post.content.trim() !== 'Full blog post content goes here...' ? (
+                post.content
+                  .split(/\n\s*\n/)
+                  .map((paragraph, i) => <p key={i}>{paragraph.trim()}</p>)
+              ) : (
+                <p>
+                  The full article is coming soon. In the meantime, the
+                  summary above covers the key points of this post.
+                </p>
+              )}
             </div>
           </ScrollReveal>
           
