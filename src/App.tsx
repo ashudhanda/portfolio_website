@@ -28,7 +28,11 @@ function ScrollToTop() {
 
   useEffect(() => {
     if (!hash) {
-      window.scrollTo(0, 0);
+      // 'instant', not the default: the home page sets
+      // scroll-behavior: smooth on <html> while mounted, and a plain
+      // scrollTo(0, 0) would inherit it and visibly animate the jump
+      // to the top of the new page instead of landing there.
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
   }, [pathname, hash]);
 
