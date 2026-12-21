@@ -41,6 +41,13 @@ const ScrollReveal = ({
   rootMargin = '0px 0px -100px 0px',
   disabled = false
 }: ScrollRevealProps) => {
+  // Clamp numeric props to values the browser accepts: an
+  // IntersectionObserver threshold outside [0, 1] (or NaN) makes the
+  // constructor throw a RangeError and takes the whole section down,
+  // and a NaN duration renders as the invalid "NaNms" transition.
+  const safeThreshold = Number.isFinite(threshold) ? Math.min(1, Math.max(0, threshold)) : 0.1;
+  const safeDelay = Number.isFinite(delay) ? Math.max(0, delay) : 0;
+  const safeDuration = Number.isFinite(duration) ? Math.max(0, duration) : 800;
   const ref = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [isReducedMotion, setIsReducedMotion] = useState(false);
@@ -87,15 +94,21 @@ const ScrollReveal = ({
             revealTimeoutRef.current = setTimeout(() => {
               revealTimeoutRef.current = null;
               setIsVisible(true);
-            }, delay);
+            }, safeDelay);
           }
-        } else if (!entry.isIntersecting && !once && isVisible) {
-          // If not using once, reset visibility when element leaves viewport
-          setIsVisible(false);
+        } else if (!entry.isIntersecting && !once) {
+          // Element left before the delayed reveal fired: cancel the
+          // pending reveal too, or it would pop in while off-screen
+          // and the re-entry animation would never play.
+          if (revealTimeoutRef.current) {
+            clearTimeout(revealTimeoutRef.current);
+            revealTimeoutRef.current = null;
+          }
+          if (isVisible) setIsVisible(false);
         }
       },
       {
-        threshold,
+        threshold: safeThreshold,
         rootMargin
       }
     );
@@ -111,7 +124,7 @@ const ScrollReveal = ({
         observer.unobserve(currentRef);
       }
     };
-  }, [threshold, delay, isVisible, once, rootMargin, disabled, isReducedMotion]);
+  }, [safeThreshold, safeDelay, isVisible, once, rootMargin, disabled, isReducedMotion]);
   
   // Define animation classes based on direction
   let animationClass = 'reveal-up';
@@ -133,7 +146,7 @@ const ScrollReveal = ({
         // after the animation pins a compositing layer on every revealed
         // element for the rest of the page's life.
         willChange: isVisible ? undefined : 'opacity, transform',
-        transitionDuration: `${duration}ms`,
+        transitionDuration: `${safeDuration}ms`,
         // Use hardware acceleration for smoother animations
         transform: isVisible ? 'translate3d(0, 0, 0)' : undefined
       }}
