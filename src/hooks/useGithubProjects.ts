@@ -89,7 +89,9 @@ export const useGithubProjects = (): UseGithubProjectsReturn => {
       };
 
       if (token) {
-        headers.Authorization = `token ${token}`;
+        // Bearer is the documented scheme for GitHub tokens; the legacy
+        // "token" scheme still works but is deprecated in the REST docs.
+        headers.Authorization = `Bearer ${token}`;
       }
 
       const response = await fetch(
@@ -104,8 +106,19 @@ export const useGithubProjects = (): UseGithubProjectsReturn => {
         if (response.status === 401) {
           throw new Error('Invalid GitHub token. Check VITE_GITHUB_TOKEN.');
         }
-        if (response.status === 403) {
+        if (response.status === 429) {
           throw new Error('API rate limit exceeded. Please try again later.');
+        }
+        if (response.status === 403) {
+          // A 403 is only a rate limit when the quota is actually spent
+          // (x-ratelimit-remaining: 0); other 403s are permission or
+          // abuse-detection blocks, and telling the visitor to "try
+          // again later" would never fix those.
+          throw new Error(
+            response.headers.get('x-ratelimit-remaining') === '0'
+              ? 'API rate limit exceeded. Please try again later.'
+              : 'GitHub API request was forbidden.'
+          );
         }
         if (response.status === 404) {
           throw new Error('User not found.');
@@ -147,8 +160,11 @@ export const useGithubProjects = (): UseGithubProjectsReturn => {
           return Number.isNaN(parsed.getTime()) ? '' : parsed.getFullYear().toString();
         })(),
         type: repo.language || 'Project',
-        stars: repo.stargazers_count,
-        forks: repo.forks_count,
+        // Guard the counts: a malformed payload with a missing or
+        // non-numeric count would make the star sort below compare
+        // against NaN and leave the order arbitrary.
+        stars: Number.isFinite(repo.stargazers_count) ? repo.stargazers_count : 0,
+        forks: Number.isFinite(repo.forks_count) ? repo.forks_count : 0,
       }));
 
       // Sort by stars (descending)
