@@ -130,6 +130,10 @@ const ContactForm = () => {
             autoComplete="name"
             value={formData.name}
             onChange={handleChange}
+            // Fields lock while a submission is in flight: edits made
+            // during the request would otherwise be wiped by the
+            // success reset (or silently differ from what was sent).
+            disabled={isSubmitting}
             required
             placeholder="Your name"
             // Length caps keep oversized submissions from ever reaching
@@ -150,6 +154,7 @@ const ContactForm = () => {
             autoComplete="email"
             value={formData.email}
             onChange={handleChange}
+            disabled={isSubmitting}
             required
             placeholder="Your email"
             maxLength={254}
@@ -166,6 +171,7 @@ const ContactForm = () => {
           name="subject"
           value={formData.subject}
           onChange={handleChange}
+          disabled={isSubmitting}
           required
           placeholder="Subject"
           maxLength={200}
@@ -181,6 +187,7 @@ const ContactForm = () => {
           name="message"
           value={formData.message}
           onChange={handleChange}
+          disabled={isSubmitting}
           required
           placeholder="Your message"
           rows={4}
