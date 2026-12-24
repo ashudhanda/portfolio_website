@@ -60,6 +60,12 @@ const Navbar = () => {
   // navigate to the same path would not fire hashchange, so nothing
   // would scroll.
   const handleSectionClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    // Ctrl/cmd/shift/middle-click means "open in a new tab/window": let
+    // the browser do that instead of hijacking it into a same-tab route
+    // change.
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
     if (pathname !== "/") {
       e.preventDefault();
       navigate(href);
@@ -85,9 +91,11 @@ const Navbar = () => {
         return rect.top <= 150 && rect.bottom >= 150;
       });
       
-      if (currentSection) {
-        setActiveSection(currentSection);
-      }
+      // Clear the highlight when no section straddles the line (footer,
+      // gaps between sections, or another route where these ids do not
+      // exist) instead of leaving the last section lit up — on /blog
+      // that meant two links carried aria-current at once.
+      setActiveSection(currentSection ?? "");
     };
     
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -95,7 +103,9 @@ const Navbar = () => {
     handleScroll();
     
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    // Re-run on route change: navigating to /blog fires no scroll event,
+    // so without this the home scroll-spy state survived onto that page.
+  }, [pathname]);
 
   // Close menu when clicking a link on mobile
   // Functional update: the toggle can fire twice in quick succession
