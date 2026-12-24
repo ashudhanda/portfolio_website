@@ -18,8 +18,12 @@ const ThemeSwitcher = () => {
   // next-themes owns the stored preference and the `dark` class on <html>.
   // theme is undefined until the provider hydrates, so fall back to the
   // default ("dark") for the first paint.
-  const { theme, setTheme } = useTheme();
-  const currentTheme = theme ?? "dark";
+  const { resolvedTheme, setTheme } = useTheme();
+  // resolvedTheme is what is actually on screen. The raw `theme` value
+  // can be "system" (stored by an older build) or anything hand-edited
+  // into localStorage, and comparing that against "light" made the
+  // toggle, icon and aria-label disagree with the visible theme.
+  const currentTheme = resolvedTheme === "light" ? "light" : "dark";
   const { toast } = useToast();
 
   const toggleTheme = () => {
