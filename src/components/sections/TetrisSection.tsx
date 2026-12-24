@@ -37,6 +37,7 @@ class Controller {
   // time would never match for removeEventListener).
   #boundKeyDown;
   #boundKeyUp;
+  #boundAutoPause;
 
   constructor(game, view, onGameStateChange) {
     this.#game = game;
@@ -45,6 +46,7 @@ class Controller {
 
     this.#boundKeyDown = this.#handleKeyDown.bind(this);
     this.#boundKeyUp = this.#handleKeyUp.bind(this);
+    this.#boundAutoPause = this.#autoPause.bind(this);
     this.#initializeEventListeners();
     this.#view.renderStartScreen();
   }
@@ -61,11 +63,25 @@ class Controller {
     this.#stopDropTimer();
     document.removeEventListener("keydown", this.#boundKeyDown);
     document.removeEventListener("keyup", this.#boundKeyUp);
+    window.removeEventListener("blur", this.#boundAutoPause);
+    document.removeEventListener("visibilitychange", this.#boundAutoPause);
+  }
+
+  // Pieces must not keep falling (and locking) while the visitor is on
+  // another tab or window: the interval is throttled there, not stopped,
+  // so they would come back to a stack they never saw build up.
+  #autoPause() {
+    if (document.visibilityState === "visible" && document.hasFocus()) return;
+    if (!this.#isPlaying) return;
+    this.#pause();
+    this.#onGameStateChange(false);
   }
 
   #initializeEventListeners() {
     document.addEventListener("keydown", this.#boundKeyDown);
     document.addEventListener("keyup", this.#boundKeyUp);
+    window.addEventListener("blur", this.#boundAutoPause);
+    document.addEventListener("visibilitychange", this.#boundAutoPause);
   }
 
   #update() {
@@ -177,6 +193,10 @@ class Controller {
     switch (event.key) {
       case Controller.#KEYS.SPACE:
       case Controller.#KEYS.ENTER:
+        // Space scrolls the page by default, and the section's own
+        // scroll guard only arms once the game is already playing — so
+        // the very press that starts the game also jumped the page down.
+        event.preventDefault();
         // Holding the key auto-repeats keydown: without this, one long
         // press toggles pause/resume many times and lands at random.
         // (Arrow keys keep their repeat — that is how pieces move fast.)
