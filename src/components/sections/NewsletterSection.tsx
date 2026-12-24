@@ -11,10 +11,12 @@ import { useToast } from "@/hooks/use-toast";
 import { Mail } from "lucide-react";
 
 const formSchema = z.object({
-  email: z.string().email({
+  // Trim first: "  a@b.com " pasted from somewhere is a valid address,
+  // and a name of two spaces is not a name.
+  email: z.string().trim().email({
     message: "Please enter a valid email address.",
   }),
-  name: z.string().min(2, {
+  name: z.string().trim().min(2, {
     message: "Name must be at least 2 characters.",
   }),
 });
@@ -26,6 +28,10 @@ const NewsletterSection = () => {
   // navigates away mid-submit; otherwise the delayed toast + form.reset()
   // would fire after unmount.
   const submitTimerRef = useRef<number | null>(null);
+  // Synchronous in-flight flag: the disabled button stops clicks, but
+  // pressing Enter inside an input resubmits the form while a submit is
+  // pending, which queued a second timer (and a second toast).
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -44,10 +50,14 @@ const NewsletterSection = () => {
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setIsSubmitting(true);
-    
+
     // Simulate API request delay
     submitTimerRef.current = window.setTimeout(() => {
+      submitTimerRef.current = null;
+      submittingRef.current = false;
       toast({
         title: "Subscription successful!",
         description: `Thanks, ${values.name}! You've been added to the newsletter list.`,
@@ -87,7 +97,8 @@ const NewsletterSection = () => {
                             placeholder="Your name"
                             aria-label="Your name"
                             autoComplete="name"
-                            {...field} 
+                            disabled={isSubmitting}
+                            {...field}
                             className="h-12"
                           />
                         </FormControl>
@@ -106,8 +117,9 @@ const NewsletterSection = () => {
                             placeholder="Your email address"
                             aria-label="Your email address"
                             autoComplete="email"
-                            type="email" 
-                            {...field} 
+                            type="email"
+                            disabled={isSubmitting}
+                            {...field}
                             className="h-12"
                           />
                         </FormControl>
