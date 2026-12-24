@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Send, ArrowRight } from "lucide-react";
-import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import { Drawer, DrawerContent, DrawerTitle, DrawerDescription } from "@/components/ui/drawer";
 import ChatMessage, { ChatMessageProps } from "./ChatMessage";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
@@ -359,6 +359,12 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
         isMobile ? "w-full" : "w-[400px] fixed bottom-0 left-4 sm:left-6"
       )}>
         <div className="flex flex-col h-full">
+          {/* Radix dialogs need a title (and description) for screen
+              readers; the visible header below is not wired up as one. */}
+          <DrawerTitle className="sr-only">Chat with DenisBot</DrawerTitle>
+          <DrawerDescription className="sr-only">
+            Guided chat about Denis Mwaki and his work.
+          </DrawerDescription>
           <div className="p-4 border-b flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="relative">
@@ -374,7 +380,7 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="flex-1 overflow-y-auto p-4" role="log" aria-live="polite" aria-label="Chat messages">
             {messages.map((message, index) => (
               <ChatMessage key={index} {...message} />
             ))}
@@ -414,6 +420,10 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
                   placeholder="Type your message..."
+                  aria-label="Your name"
+                  autoComplete="name"
+                  enterKeyHint="send"
+                  maxLength={80}
                   disabled={isSending}
                   className="flex-1"
                 />
@@ -423,7 +433,7 @@ const ChatWidget = ({ isOpen, onClose }: ChatWidgetProps) => {
                   aria-label="Send message"
                   disabled={isSending || !newMessage.trim()}
                 >
-                  <Send className="h-5 w-5" />
+                  <Send className="h-5 w-5" aria-hidden="true" />
                 </Button>
               </div>
             </form>
