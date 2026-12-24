@@ -35,9 +35,9 @@ function safeSetItem(key: string, value: string): void {
 // A hand-edited or corrupt stored value must not render as "NaN stars":
 // only a finite integer in the 1-5 star range counts as a saved rating.
 function parseStoredRating(raw: string | null): number | null {
-  if (raw === null) return null;
-  const parsed = parseInt(raw, 10);
-  return Number.isFinite(parsed) && parsed >= 1 && parsed <= 5 ? parsed : null;
+  // Exact match only: parseInt would happily read "3abc" or "3.9" as a
+  // saved 3-star rating.
+  return raw !== null && /^[1-5]$/.test(raw) ? Number(raw) : null;
 }
 
 // Formspree error bodies are JSON when the request is rejected, but a
@@ -80,7 +80,7 @@ const RatingSection = () => {
 
     // Check if feedback was already sent
     const feedback = safeGetItem('portfolioFeedbackSent');
-    if (feedback) {
+    if (feedback === 'true') {
       setFeedbackSent(true);
     }
   }, []);
@@ -106,15 +106,30 @@ const RatingSection = () => {
         _subject: `New Portfolio Rating: ${rating} stars`, // Add subject line for email
       };
 
-      // Send to Formspree endpoint - using proper form submission format
-      const response = await fetch('https://formspree.io/f/maneawkk', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify(formData),
-      });
+      // Send to Formspree endpoint - using proper form submission format.
+      // Abort after 15s: a hung connection otherwise left the star
+      // widget in its submitting state forever with no way to retry.
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+      let response: Response;
+      try {
+        response = await fetch('https://formspree.io/f/maneawkk', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(formData),
+          signal: controller.signal,
+        });
+      } catch (fetchError) {
+        if (fetchError instanceof DOMException && fetchError.name === 'AbortError') {
+          throw new Error('The request timed out. Please check your connection and try again.');
+        }
+        throw fetchError;
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
 
       if (!response.ok) {
         throw new Error((await readErrorMessage(response)) || 'Network response was not ok');
