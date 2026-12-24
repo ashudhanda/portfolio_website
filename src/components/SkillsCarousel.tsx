@@ -40,14 +40,40 @@ const SkillsCarousel = ({ skillsData }: SkillsCarouselProps) => {
   };
   const { ref, inView } = useInView({ threshold: 0.1 });
   const isMobile = useIsMobile();
+  // Auto-scrolling content must honour prefers-reduced-motion: visitors
+  // who ask their OS for less motion get a still strip they can scroll
+  // themselves. Tracked live so flipping the OS setting applies at once.
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(
+    () => typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+  useEffect(() => {
+    const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = () => setPrefersReducedMotion(mql.matches);
+    onChange();
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+  // Timestamp of the previous animation frame, for frame-rate
+  // independent speed below.
+  const lastFrameRef = useRef<number | null>(null);
 
-  // Auto-scroll function with dynamic speed based on device
-  const autoScroll = () => {
+  // Auto-scroll function with dynamic speed based on device. Speed is
+  // in px/second scaled by the real frame gap: a fixed px/frame step
+  // ran twice as fast on 120Hz screens as on 60Hz ones.
+  const autoScroll = (timestamp: number) => {
     if (!containerRef.current || !autoScrollEnabled) return;
-    
-    // Scroll faster on mobile devices
-    const scrollAmount = isMobile ? 1.0 : 0.8;
-    containerRef.current.scrollLeft += scrollAmount;
+
+    const elapsed = lastFrameRef.current === null
+      ? 0
+      // Cap the gap so returning from a background tab (rAF paused)
+      // does not lurch the strip forward in one frame.
+      : Math.min(timestamp - lastFrameRef.current, 50);
+    lastFrameRef.current = timestamp;
+    // Scroll faster on mobile devices (60px/s vs 48px/s — the old
+    // 1.0/0.8px-per-frame pace at 60fps).
+    const speedPxPerSecond = isMobile ? 60 : 48;
+    containerRef.current.scrollLeft += (speedPxPerSecond * elapsed) / 1000;
     
     // Reset scroll position when reaching the end for infinite scroll feel
     if (containerRef.current.scrollLeft >= containerRef.current.scrollWidth - containerRef.current.clientWidth - 5) {
@@ -59,7 +85,8 @@ const SkillsCarousel = ({ skillsData }: SkillsCarouselProps) => {
 
   // Handle autoscroll
   const startAutoScroll = () => {
-    if (inView && autoScrollEnabled && !animationRef.current) {
+    if (inView && autoScrollEnabled && !prefersReducedMotion && !animationRef.current) {
+      lastFrameRef.current = null;
       animationRef.current = requestAnimationFrame(autoScroll);
     }
   };
@@ -69,6 +96,7 @@ const SkillsCarousel = ({ skillsData }: SkillsCarouselProps) => {
       cancelAnimationFrame(animationRef.current);
       animationRef.current = null;
     }
+    lastFrameRef.current = null;
   };
 
   // Pause scrolling on hover/touch
@@ -98,14 +126,14 @@ const SkillsCarousel = ({ skillsData }: SkillsCarouselProps) => {
 
   // Start scrolling when in view
   useEffect(() => {
-    if (inView && autoScrollEnabled && !animationRef.current) {
+    if (inView && autoScrollEnabled && !prefersReducedMotion && !animationRef.current) {
       startAutoScroll();
     }
 
     return () => {
       stopAutoScroll();
     };
-  }, [inView, autoScrollEnabled, isMobile]);
+  }, [inView, autoScrollEnabled, isMobile, prefersReducedMotion]);
 
   // Ensure proper cleanup on component unmount
   useEffect(() => {
@@ -141,6 +169,10 @@ const SkillsCarousel = ({ skillsData }: SkillsCarouselProps) => {
         onMouseLeave={resumeAutoScroll}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
+        // A cancelled touch (incoming call, browser gesture taking over)
+        // fires touchcancel instead of touchend; without this the strip
+        // stayed paused for good.
+        onTouchCancel={handleTouchEnd}
       >
         {/* Skills followed by duplicate skills for seamless loop */}
         {[...skillsData, ...skillsData.slice(0, 4)].map((skill, index) => (
