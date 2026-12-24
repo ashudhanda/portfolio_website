@@ -39,6 +39,11 @@ const WhatsAppButton = ({
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
+    // Start from the real position: on a scroll-restored reload the
+    // button showed (and the first scroll-up comparison used 0) until
+    // the visitor scrolled.
+    lastScrollYRef.current = window.scrollY;
+    setIsVisible(window.scrollY <= 300);
 
     // Show the bubble after 2 seconds
     const bubbleTimer = setTimeout(() => {
@@ -55,7 +60,10 @@ const WhatsAppButton = ({
     // wa.me only accepts digits in international format (no "+", spaces,
     // or dashes), so strip anything else from the phoneNumber prop —
     // "+254 798-750-585" would otherwise produce a broken link.
-    const digitsOnly = phoneNumber.replace(/\D/g, '');
+    // Also drop a leading "00" international prefix: wa.me wants the
+    // country code bare ("2547..."), and "002547..." does not resolve.
+    const digitsOnly = phoneNumber.replace(/\D/g, '').replace(/^00/, '');
+    if (!digitsOnly) return;
     const whatsappUrl = `https://wa.me/${digitsOnly}?text=${encodeURIComponent(message)}`;
     // "noopener,noreferrer" so the opened wa.me tab cannot reach back to
     // this page through window.opener (reverse tabnabbing).
@@ -73,7 +81,8 @@ const WhatsAppButton = ({
         // When the bubble is hidden it is opacity-0 + pointer-events-none,
         // but that alone leaves it in the tab order — keyboard users could
         // tab to an invisible control, so drop it out until it shows.
-        tabIndex={showBubble ? 0 : -1}
+        tabIndex={showBubble && isVisible ? 0 : -1}
+        aria-hidden={!(showBubble && isVisible)}
         onClick={handleClick}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -84,7 +93,9 @@ const WhatsAppButton = ({
         aria-label="Open a WhatsApp chat"
         className={cn(
           "max-w-[200px] bg-white dark:bg-gray-800 p-3 rounded-xl shadow-md text-sm transition-all duration-300 relative cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700",
-          showBubble ? "opacity-100 translate-x-0" : "opacity-0 translate-x-[-20px] pointer-events-none"
+          // The bubble hides with the button on scroll-down; before, it
+          // stayed floating (and tabbable) after the button vanished.
+          showBubble && isVisible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-[-20px] pointer-events-none"
         )}
       >
         <p className="dark:text-white">Chat directly with me on WhatsApp! <span className="text-[blue] dark:text-[lightblue]">✓</span></p>
