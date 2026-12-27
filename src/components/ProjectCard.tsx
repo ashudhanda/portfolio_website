@@ -37,6 +37,7 @@ const ProjectCard = ({
         <h3 className="text-xl sm:text-2xl font-bold mb-3">{title}</h3>
         <p className="text-sm sm:text-base text-muted-foreground mb-4">{description}</p>
         
+        {tags.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-6">
           {tags.map((tag, index) => (
             <span
@@ -50,7 +51,9 @@ const ProjectCard = ({
             </span>
           ))}
         </div>
-        
+        )}
+
+        {(liveDemoUrl || githubUrl) && (
         <div className="flex flex-wrap gap-4">
           {liveDemoUrl && (
             <Button asChild>
@@ -69,6 +72,7 @@ const ProjectCard = ({
             </Button>
           )}
         </div>
+        )}
       </div>
       
       <div className={cn(
