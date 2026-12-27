@@ -60,12 +60,12 @@ const Blog = () => {
       
       <main className="flex-1 pt-32">
         <div className="container mb-8">
-          <Link to="/">
-            <Button variant="ghost" className="gap-2">
-              <ChevronLeft size={16} />
+          <Button variant="ghost" className="gap-2" asChild>
+            <Link to="/">
+              <ChevronLeft size={16} aria-hidden="true" />
               Back to Home
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </div>
         
         <section className="py-8">
@@ -88,7 +88,9 @@ const Blog = () => {
                     <Link to={`/blog/${post.id}`} className="block overflow-hidden">
                       <img 
                         src={post.image} 
-                        alt={post.title} 
+                        alt={post.title}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-52 object-cover transition-transform duration-500 hover:scale-105"
                       />
                     </Link>
@@ -96,7 +98,7 @@ const Blog = () => {
                       <div className="flex justify-between items-center mb-2">
                         <Badge>{post.category}</Badge>
                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <Clock size={12} />
+                          <Clock size={12} aria-hidden="true" />
                           <span>{post.readTime}</span>
                         </div>
                       </div>
@@ -124,11 +126,11 @@ const Blog = () => {
                       
                       <div className="flex items-center justify-between mt-auto pt-4 border-t border-border/30">
                         <div className="flex items-center gap-2">
-                          <Calendar size={14} className="text-muted-foreground" />
+                          <Calendar size={14} className="text-muted-foreground" aria-hidden="true" />
                           <span className="text-sm text-muted-foreground">{post.date}</span>
                         </div>
                         <Button variant="ghost" size="sm" className="hover:text-primary" asChild>
-                          <Link to={`/blog/${post.id}`}>Read More</Link>
+                          <Link to={`/blog/${post.id}`} aria-label={`Read more about ${post.title}`}>Read More</Link>
                         </Button>
                       </div>
                     </div>
