@@ -152,6 +152,9 @@ const ContactForm = () => {
             name="email"
             type="email"
             autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             value={formData.email}
             onChange={handleChange}
             disabled={isSubmitting}
