@@ -96,7 +96,10 @@ const StarRating = ({
           description: "Please try again later",
           duration: 3000,
         });
-        // Allow retrying if saving failed
+        // Allow retrying if saving failed, and clear the unsaved
+        // selection so no star stays aria-checked for a vote that
+        // was never recorded.
+        setRating(0);
         setIsRated(false);
       } finally {
         setIsSaving(false);
