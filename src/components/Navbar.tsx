@@ -171,8 +171,8 @@ const Navbar = () => {
           <div className="relative flex items-center">
             <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500 to-purple-400 rounded-lg blur opacity-75 group-hover:opacity-100 transition duration-1000 group-hover:duration-200 animate-gradient-shift"></div>
             <div className="relative flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 bg-background rounded-lg ring-1 ring-gray-400/50 dark:ring-white/50 overflow-hidden">
-              <Code className="text-primary w-5 h-5 sm:w-6 sm:h-6 z-10" />
-              <Sparkles className="absolute text-primary/90 w-6 h-6 sm:w-8 sm:h-8 animate-pulse-slow" />
+              <Code className="text-primary w-5 h-5 sm:w-6 sm:h-6 z-10" aria-hidden="true" />
+              <Sparkles className="absolute text-primary/90 w-6 h-6 sm:w-8 sm:h-8 animate-pulse-slow" aria-hidden="true" />
               <div className="absolute inset-0 bg-gradient-to-br from-indigo-600/40 to-purple-500/40 animate-pulse"></div>
             </div>
             <span className="ml-2 font-extrabold tracking-tight text-sm sm:text-base">
@@ -183,7 +183,7 @@ const Navbar = () => {
         </Link>
         
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-4 lg:gap-8">
+        <nav aria-label="Primary" className="hidden md:flex items-center gap-4 lg:gap-8">
           <ul className="flex items-center gap-3 lg:gap-6">
             {navLinks.map((link) => {
               const isActive = isLinkActive(link, activeSection, pathname);
@@ -235,7 +235,7 @@ const Navbar = () => {
             aria-expanded={isMenuOpen}
             aria-controls="mobile-nav"
           >
-            {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            {isMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
           </Button>
         </div>
       </div>
@@ -247,7 +247,7 @@ const Navbar = () => {
           isMenuOpen ? "max-h-[80vh] opacity-100 visible" : "max-h-0 opacity-0 invisible"
         }`}
       >
-        <nav className="container py-4 px-4">
+        <nav aria-label="Mobile" className="container py-4 px-4">
           <ul className="flex flex-col gap-1">
             {navLinks.map((link) => {
               const isActive = isLinkActive(link, activeSection, pathname);
