@@ -36,8 +36,11 @@ const Footer = () => {
               <a
                 key={link.name}
                 href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
+                // mailto: with target="_blank" leaves an empty tab behind
+                // once the mail client opens, so only web links get one.
+                {...(link.url.startsWith('http')
+                  ? { target: '_blank', rel: 'noopener noreferrer' }
+                  : {})}
                 className="p-2 rounded-full hover:bg-accent/10 transition-colors"
                 aria-label={link.name}
               >
