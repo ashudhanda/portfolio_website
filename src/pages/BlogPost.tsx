@@ -87,12 +87,12 @@ const BlogPost = () => {
       
       <main className="flex-1 pt-32 pb-16">
         <div className="container mb-8">
-          <Link to="/blog">
-            <Button variant="ghost" className="gap-2">
-              <ChevronLeft size={16} />
+          <Button variant="ghost" className="gap-2" asChild>
+            <Link to="/blog">
+              <ChevronLeft size={16} aria-hidden="true" />
               Back to All Posts
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </div>
         
         <article className="container max-w-4xl">
