@@ -40,7 +40,12 @@ function ScrollToTop() {
 }
 
 const App = () => {
-  const [isLoading, setIsLoading] = useState(true);
+  // Skip the splash entirely for reduced-motion visitors: it is five
+  // seconds of animation they explicitly asked their OS to avoid, and
+  // it delays the actual content for no functional reason.
+  const [isLoading, setIsLoading] = useState(
+    () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 
   // Branded splash screen: shows LoadingScreen for a fixed 5s so the
   // intro animation always completes before the site renders, regardless
