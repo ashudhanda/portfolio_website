@@ -42,8 +42,13 @@ const Blog = () => {
     // currentPage +/- 1, and an out-of-range value would slice an empty
     // page of posts (or a negative slice start) instead of real content.
     const clamped = Math.min(Math.max(1, pageNumber), Math.max(1, totalPages));
+    // Clicking the page you are already on should do nothing, not
+    // throw you back to the top of the same list.
+    if (clamped === currentPage) return;
     // Reset scroll so each page starts at the top of the post list.
-    window.scrollTo(0, 0);
+    // 'instant', so an inherited smooth scroll-behavior does not
+    // animate the jump through the previous page's cards.
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     setCurrentPage(clamped);
   };
 
