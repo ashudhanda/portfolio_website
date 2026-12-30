@@ -81,8 +81,11 @@ export const useGithubProjects = (): UseGithubProjectsReturn => {
     setError(null);
 
     try {
-      const token = import.meta.env.VITE_GITHUB_TOKEN;
-      const username = import.meta.env.VITE_GITHUB_USERNAME || 'mwakidenis';
+      // Trim both: a value pasted into a hosting dashboard often picks
+      // up a trailing space or newline, which made the username 404
+      // and the Authorization header invalid.
+      const token = import.meta.env.VITE_GITHUB_TOKEN?.trim();
+      const username = import.meta.env.VITE_GITHUB_USERNAME?.trim() || 'mwakidenis';
 
       const headers: HeadersInit = {
         Accept: 'application/vnd.github.v3+json',
