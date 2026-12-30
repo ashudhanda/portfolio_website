@@ -80,6 +80,14 @@ export const useGithubProjects = (): UseGithubProjectsReturn => {
     setLoading(true);
     setError(null);
 
+    // Give up after 15s: a hung connection otherwise left the projects
+    // section on its loading state forever, with no error and no retry.
+    let timedOut = false;
+    const timeoutTimer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 15000);
+
     try {
       // Trim both: a value pasted into a hosting dashboard often picks
       // up a trailing space or newline, which made the username 404
@@ -175,12 +183,17 @@ export const useGithubProjects = (): UseGithubProjectsReturn => {
 
       setRepos(transformedRepos);
     } catch (err) {
-      // An aborted fetch is intentional (unmount or refetch), not an error.
+      // An aborted fetch is intentional (unmount or refetch), not an
+      // error — unless it was our own timeout that aborted it.
       if (err instanceof DOMException && err.name === 'AbortError') {
+        if (timedOut) {
+          setError('GitHub took too long to respond. Please try again.');
+        }
         return;
       }
       setError(err instanceof Error ? err.message : 'An unknown error occurred');
     } finally {
+      clearTimeout(timeoutTimer);
       // Only clear loading if this request is still the current one; an
       // aborted-then-refetched request must not switch loading off early.
       if (abortControllerRef.current === controller) {
