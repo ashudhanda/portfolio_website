@@ -171,6 +171,18 @@ const SkillsNetwork = ({ skills }: SkillsNetworkProps) => {
             // highlight the skill themselves — the bubble underneath never
             // receives a click made on its label.
             onClick={() => setActiveSkill(skill.name)}
+            // The label is the click target, so it has to be reachable
+            // and operable by keyboard too, not just by mouse.
+            role="button"
+            tabIndex={0}
+            aria-pressed={activeSkill === skill.name}
+            aria-label={`Highlight ${skill.name}`}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setActiveSkill(skill.name);
+              }
+            }}
             initial={{ opacity: 0, scale: 0 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: index * 0.05 }}
