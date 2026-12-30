@@ -115,6 +115,10 @@ const Index = () => {
     
     // Passive true improves scroll performance
     window.addEventListener('scroll', handleScroll, { passive: true });
+    // Evaluate once on mount: a restored scroll position (back button,
+    // reload mid-page) fires no scroll event, so the scroll-to-top
+    // button stayed hidden until the visitor scrolled again.
+    handleScroll();
     
     // Smooth-scroll in-page anchor jumps while the home page is mounted.
     // Restore the previous value on unmount: leaving 'smooth' behind
