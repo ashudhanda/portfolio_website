@@ -49,8 +49,12 @@ const SkillsNetwork = ({ skills }: SkillsNetworkProps) => {
       
       return {
         name: skill.name,
-        x: Math.cos(angle) * radius * 100 + 50,
-        y: Math.sin(angle) * radius * 100 + 50,
+        // radius is a fraction of the half-plane (50 units from the
+        // centre to an edge), not of the whole 0-100 plane: scaling by
+        // 100 put bubbles at -20..120, outside the chart domain, where
+        // they were clipped and their labels hung off the container.
+        x: Math.cos(angle) * radius * 50 + 50,
+        y: Math.sin(angle) * radius * 50 + 50,
         z: 10 + Math.random() * 20,
         icon: skill.icon,
         color: colors[index % colors.length]
