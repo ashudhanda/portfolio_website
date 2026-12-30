@@ -45,12 +45,25 @@ function scrollToHash(): () => void {
   const attempt = (n: number): void => {
     const hash = window.location.hash;
     if (hash.length <= 1) return;
-    const element = document.getElementById(hash.slice(1));
+    // The hash arrives percent-encoded, so an id with a space or other
+    // reserved character would never match literally. A malformed
+    // escape makes decodeURIComponent throw — fall back to the raw text.
+    let id = hash.slice(1);
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      // keep the raw hash text
+    }
+    const element = document.getElementById(id);
     if (element) {
       // Small delay so the section's own mount/layout settles first.
       timers.push(window.setTimeout(() => {
         element.scrollIntoView({
-          behavior: 'smooth',
+          // Jump straight there for visitors who asked their OS for
+          // reduced motion instead of animating the whole page past.
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? 'auto'
+            : 'smooth',
           block: 'start',
         });
       }, 100));
